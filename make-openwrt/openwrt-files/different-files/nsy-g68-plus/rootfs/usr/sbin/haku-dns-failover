@@ -23,6 +23,25 @@ adguard_port() {
 	sed -n '/^dns:/,/^[a-z_]*:/s/^  port: *\([0-9][0-9]*\).*/\1/p' "$ADGUARD_YAML" 2>/dev/null | head -n 1
 }
 
+# Per-client query limit from the dns: section, empty if not configured
+adguard_ratelimit() {
+	sed -n '/^dns:/,/^[a-z_]*:/s/^  ratelimit: *\([0-9][0-9]*\).*/\1/p' "$ADGUARD_YAML" 2>/dev/null | head -n 1
+}
+
+# Every query reaches AdGuard Home from 127.0.0.1 through dnsmasq, so its
+# per-client ratelimit (20/s by default) throttles the whole LAN at once and
+# phones opening apps wait seconds for DNS. Turn it off; the restart also
+# makes the init script chown the edited yaml back to the adguardhome user.
+unthrottle_adguard() {
+	local limit
+
+	limit="$(adguard_ratelimit)"
+	[ -n "$limit" ] && [ "$limit" != "0" ] || return 0
+	sed -i '/^dns:/,/^[a-z_]*:/s/^\(  ratelimit:\) *[0-9][0-9]*/\1 0/' "$ADGUARD_YAML"
+	/etc/init.d/adguardhome restart >/dev/null 2>&1
+	log "AdGuard Home ratelimit $limit -> 0"
+}
+
 # $1: DNS port. AdGuard Home counts as running when its process is alive and
 # something listens on that UDP port. Port 53 belongs to dnsmasq.
 adguard_alive() {
@@ -58,6 +77,7 @@ check_once() {
 
 	port="$(adguard_port)"
 	if adguard_alive "$port"; then
+		unthrottle_adguard
 		set_forward "$port"
 		state="adguard:$port"
 	else
