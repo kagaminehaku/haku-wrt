@@ -1,0 +1,16 @@
+{
+	"luci-app-haku-vpn": {
+		"description": "Switch the SoftEther VPN server on or off",
+		"read": {
+			"file": {
+				"/usr/libexec/haku-vpn-toggle status": [ "exec" ]
+			}
+		},
+		"write": {
+			"file": {
+				"/usr/libexec/haku-vpn-toggle on": [ "exec" ],
+				"/usr/libexec/haku-vpn-toggle off": [ "exec" ]
+			}
+		}
+	}
+}

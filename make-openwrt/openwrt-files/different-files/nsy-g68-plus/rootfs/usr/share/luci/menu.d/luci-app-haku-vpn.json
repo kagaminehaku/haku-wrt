@@ -1,0 +1,13 @@
+{
+	"admin/services/haku-vpn": {
+		"title": "VPN Server",
+		"order": 60,
+		"action": {
+			"type": "view",
+			"path": "haku/vpnserver"
+		},
+		"depends": {
+			"acl": [ "luci-app-haku-vpn" ]
+		}
+	}
+}
